@@ -61,8 +61,25 @@ Các service dùng chung mạng Compose `internal` và gọi nhau bằng tên se
 ## Part 3: Cloud Deployment
 
 ### Exercise 3.1: Railway deployment
-- URL: https://your-app.railway.app
-- Screenshot: [Link to screenshot in repo]
+- Kiểm tra trực tiếp [Agent đang chạy (/health)](https://agent-production-ea693941.up.railway.app/health) và [Kết nối Redis (/ready)](https://agent-production-ea693941.up.railway.app/ready). Cả hai trả HTTP 200.
+- URL gốc dùng làm `BASE`: https://agent-production-ea693941.up.railway.app
+- [Railway Dashboard của service agent](https://railway.com/project/e2ddb2b3-9e2d-4e1d-88d8-265da6da7e5c/service/bdba0e54-ccc1-432e-80f5-5dde06cf386f?environmentId=7442d028-74e2-4060-b1f3-9fc5825fd53b) dành cho tài khoản có quyền vào project.
+- Agent Part 6 được build từ Dockerfile trong `06-lab-complete/`. Cấu hình, lệnh kiểm thử và bằng chứng nằm trong [DEPLOYMENT.md](DEPLOYMENT.md).
+
+### Exercise 3.2: So sánh Railway và Render
+
+| Cấu hình | Railway | Render |
+|---|---|---|
+| Build và start | [`railway.toml` của Part 6](06-lab-complete/railway.toml) chọn Dockerfile. Dockerfile cài dependencies và khởi động `uvicorn app.main:app` theo `PORT`. | [Blueprint mẫu](03-cloud-deployment/render/render.yaml) chọn Python runtime, khai báo `buildCommand` và `startCommand`. Khi áp dụng cho Part 6 cần dùng module `app.main:app`. |
+| Health check | `[deploy].healthcheckPath = "/health"`. | `healthCheckPath: /health` trong cấu hình web service. |
+| Redis và API key | Tạo Redis riêng trong cùng project. Service agent tham chiếu `REDIS_URL` của Redis và lấy API key từ Variables. | Blueprint mẫu khai báo Redis và sinh `AGENT_API_KEY` bằng `generateValue`. Khi triển khai Part 6 cần nối thêm `REDIS_URL` từ Redis vào web service. |
+
+### Exercise 3.3: Pipeline Cloud Run
+
+1. Cloud Build chạy theo trigger khi push lên `main`, cài dependencies rồi chạy pytest bằng Python 3.11.
+2. Bước build đóng gói Docker image với hai tag `$COMMIT_SHA` và `latest`, sau đó đẩy cả hai tag lên registry.
+3. Bước deploy dùng image theo commit để cập nhật Cloud Run tại `asia-southeast1`, chạy 1–10 instance và lấy secret từ Secret Manager.
+4. `service.yaml` là manifest triển khai riêng, khai báo cổng 8000, concurrency 80, probe khởi động `/ready` và probe liveness `/health`.
 
 ## Part 4: API Security
 
