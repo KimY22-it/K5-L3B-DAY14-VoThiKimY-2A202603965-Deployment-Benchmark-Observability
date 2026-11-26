@@ -10,6 +10,10 @@
 5. Cấu hình Uvicorn Port cố định — không đọc từ environment, chỉ phù hợp chạy local.
 
 
+### Exercise 1.2: Chạy bản basic
+
+Khi chạy agent basic bằng Uvicorn trên cổng local 18001, `POST /ask?question=Hello` trả HTTP 200 và JSON có trường `answer` từ mock LLM. Bản basic nhận câu hỏi qua query string.
+
 ### Exercise 1.3: Comparison table
 | Feature | Develop | Production | Why Important? |
 |---------|---------|------------|----------------|
@@ -30,11 +34,18 @@
 4. `CMD` đặt lệnh hoặc đối số mặc định. File này dùng `CMD ["python", "app.py"]`, nên `docker run my-agent:develop python --version` thay toàn bộ lệnh mặc định. Nếu có `ENTRYPOINT` dạng exec, đối số sau tên image thay phần `CMD` và được truyền vào chương trình chính. Dùng `--entrypoint` để thay chương trình đó.
 
 
+### Exercise 2.2: Chạy image develop
+
+Chạy `my-agent:develop` với port mapping `18002:8000`. Gửi `POST /ask?question=What%20is%20Docker%3F` tới cổng 18002, nhận **HTTP 200** và câu trả lời giải thích Docker container.
+
 ### Exercise 2.3: Image size comparison
 
-- Develop: 426 MB(content size), 1,67 GB(disk usage)
-- Production: 57.4 MB(content size), 250 MB(disk usage)
-- Difference: Production nhỏ hơn Develop 86.53% theo content size, theo disk usage, mức giảm khoảng 85.63%
+| Image | Content size | Disk usage |
+|---|---:|---:|
+| Develop | 426 MB | 1,67 GB |
+| Production | 57,4 MB | 250 MB |
+
+Image production giảm khoảng 86,5% content size và 85% disk usage. Stage builder cài dependencies, còn stage runtime dùng image slim và chỉ chép phần cần để chạy app.
 
 
 ### Exercise 2.4: Docker Compose stack
@@ -90,7 +101,7 @@ Các service dùng chung mạng Compose `internal` và gọi nhau bằng tên se
 - Rotate key: Cập nhật `AGENT_API_KEY`, khởi động lại app và cập nhật key ở client. Phiên bản này chỉ chấp nhận một key tại một thời điểm.
 
 **Output test:**
-curl -H "X-API-Key: my-secret-key" -X POST  -H "Content-Type: application/json"    -d '{"question":"hello"}'    http://localhost:8000/ask
+curl -H "X-API-Key: ${AGENT_API_KEY}" -X POST  -H "Content-Type: application/json"    -d '{"question":"hello"}'    http://localhost:8000/ask
 {"question":"hello","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận."}  
 -> 127.0.0.1:52979 - "POST /ask HTTP/1.1" 200 OK
 
@@ -112,30 +123,14 @@ Gửi `POST /auth/token` với tài khoản demo `student` để lấy `access_t
 - Hạn mức: User thường được 10 requests/phút, admin được 100 requests/phút, tính riêng theo tài khoản. Vượt hạn mức trả 429 Too Many Requests.
 - Admin dùng hạn mức nào? Khi JWT hợp lệ có role="admin", app chọn rate_limiter_admin. Admin được miễn ngưỡng 10 requests/phút của user thường và vẫn chịu ngưỡng 100 requests/phút.
 
-**Output test:**
-{"question":"Test 1","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận.","usage":{"requests_remaining":9,"budget_remaining_usd":3.7e-05}}
-{"question":"Test 2","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":8,"budget_remaining_usd":5.8e-05}}
-{"question":"Test 3","answer":"Agent đang hoạt động tốt! (mock response) Hỏi thêm câu hỏi đi nhé.","usage":{"requests_remaining":7,"budget_remaining_usd":7.5e-05}}
-{"question":"Test 4","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":6,"budget_remaining_usd":9.6e-05}}
-{"question":"Test 5","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":5,"budget_remaining_usd":0.000117}}
-{"question":"Test 6","answer":"Agent đang hoạt động tốt! (mock response) Hỏi thêm câu hỏi đi nhé.","usage":{"requests_remaining":4,"budget_remaining_usd":0.000133}}
-{"question":"Test 7","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":3,"budget_remaining_usd":0.000154}}
-{"question":"Test 8","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận.","usage":{"requests_remaining":2,"budget_remaining_usd":0.000172}}
-{"question":"Test 9","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận.","usage":{"requests_remaining":1,"budget_remaining_usd":0.000191}}
-{"question":"Test 10","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":0,"budget_remaining_usd":0.000212}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
-{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
+Trong lượt test, 10 request đầu đi qua. Ở request 10, `requests_remaining` còn 0. Request 11 trả `429 Too Many Requests`.
 
--> 127.0.0.1:49684 - "POST /ask HTTP/1.1" 200 OK
-    127.0.0.1:49686 - "POST /ask HTTP/1.1" 429 Too Many Requests
+```text
+Request 10 → HTTP 200
+{"question":"Test 10","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":0,"budget_remaining_usd":0.000212}}
+Request 11 → HTTP 429
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
+```
 
 ### Exercise 4.4: Cost guard implementation
 Trước khi gọi agent, `check_budget()` kiểm tra chi phí đã ghi nhận trong ngày. Hạn mức là 1 USD mỗi tài khoản và 10 USD toàn hệ thống. App ghi cảnh báo khi tài khoản dùng từ 80% ngân sách, trả `402` khi tài khoản hết ngân sách và `503` khi toàn hệ thống hết ngân sách. Sau mỗi lần gọi, `record_usage()` cộng token đầu vào và đầu ra ước tính theo giá của từng loại token. Số liệu của bài lab nằm trong bộ nhớ.
@@ -190,3 +185,12 @@ Result: 12/12 tiêu chí đạt · 41/41 checks passed
 ```
 
 Khi Redis mất kết nối, `/health` vẫn trả `200` vì tiến trình API còn hoạt động. `/ready` trả `503` để hệ thống điều phối biết agent chưa sẵn sàng nhận lưu lượng. Bài thử `SIGTERM` xác nhận request đang xử lý vẫn trả `200` và tiến trình thoát với mã `0`.
+
+## AI log
+
+| Checkpoint | Nội dung hỏi và hỗ trợ của Codex | Cách xác minh |
+|---|---|---|
+| CP6 | Hỗ trợ sửa lỗi khởi động trên Railway, giải thích URL public, hỗ trợ kiểm tra API. | Bốn request trả 200, 200, 401, 200. Ảnh dashboard tự chụp từ Railway. |
+| CP7 | Hỗ trợ kiểm tra và đối chiệu lại | Đối chiếu 10 JSON với báo cáo. |
+| CP8 | Hỗ trợ sửa Dockerfile, chạy Locust headless và đối chiếu trace với log JSON. | Tự chạy lại kịch bản mô phỏng lỗi và chụp bốn ảnh. Đối chiếu số liệu scaling với CSV và trace với log qua trace ID. |
+| Rà soát bài nộp | Codex đối chiếu tài liệu với rubric, chạy lại kiểm thử còn thiếu và chỉnh câu chữ. | Kiểm tra mã HTTP, đối chiếu số liệu trong file gốc và ảnh. |

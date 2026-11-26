@@ -8,7 +8,7 @@ Mở [`/health`](https://agent-production-ea693941.up.railway.app/health) để 
 
 ## Platform
 
-Railway, project `day14-agent`, environment `production`. Agent build từ [Dockerfile](06-lab-complete/Dockerfile) với [railway.toml](06-lab-complete/railway.toml). Redis là service riêng trong cùng project. Domain public định tuyến tới cổng `8000`. [Deployment đã kiểm thử](https://railway.com/project/e2ddb2b3-9e2d-4e1d-88d8-265da6da7e5c/service/bdba0e54-ccc1-432e-80f5-5dde06cf386f?id=cffd2672-1bf9-4936-81d9-af33e6c005f7).
+Mình dùng Railway, project `day14-agent`, môi trường `production`. Agent chạy từ Dockerfile của Part 6 và lắng nghe ở cổng `8000`. Redis chạy ở service riêng trong cùng project. [Dockerfile](06-lab-complete/Dockerfile) · [railway.toml](06-lab-complete/railway.toml). [Deployment đã kiểm thử](https://railway.com/project/e2ddb2b3-9e2d-4e1d-88d8-265da6da7e5c/service/bdba0e54-ccc1-432e-80f5-5dde06cf386f?id=cffd2672-1bf9-4936-81d9-af33e6c005f7).
 
 ## Test Commands
 
@@ -42,13 +42,10 @@ unset AGENT_API_KEY
 
 ## Environment Variables Set
 
-Các biến cần cấu hình khi triển khai:
-
-- `PORT` được Uvicorn đọc khi khởi động. Container đã được xác nhận lắng nghe trên cổng 8000.
+- `PORT=8000` là cổng Uvicorn lắng nghe.
 - `ENVIRONMENT=production`.
 - `REDIS_URL` tham chiếu URL nội bộ của Redis trong cùng project, ví dụ `${{Redis.REDIS_URL}}` nếu service tên `Redis`.
 - `AGENT_API_KEY` đặt trực tiếp trong Variables của service agent.
-- `RATE_LIMIT_PER_MINUTE` và `DAILY_BUDGET_USD` dùng giá trị mặc định của app hoặc đặt trong Variables.
 
 ## Screenshots
 
