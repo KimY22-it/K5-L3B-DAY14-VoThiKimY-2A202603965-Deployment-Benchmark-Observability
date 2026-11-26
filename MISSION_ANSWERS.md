@@ -127,5 +127,24 @@ Rate limit bảo vệ tốc độ xử lý, còn cost guard bảo vệ ngân sá
 
 ## Part 5: Scaling & Reliability
 
-### Exercise 5.1-5.5: Implementation notes
-[Your explanations and test results]
+### Exercise 5.1: Health checks
+
+`GET /health` là liveness probe, cho biết tiến trình còn hoạt động. `GET /ready` là readiness probe, cho biết agent có thể nhận lưu lượng. Bản develop dùng cờ `_is_ready`. Bản production kiểm tra Redis khi đang dùng Redis và trả `503` nếu mất kết nối. Kiểm thử bản develop sau khi khởi động cho kết quả `/health` → `200`, `/ready` → `200`.
+
+### Exercise 5.2: Graceful shutdown
+
+Uvicorn nhận `SIGTERM`, ngừng nhận kết nối mới và đợi request đang xử lý hoàn tất trước khi chạy phần shutdown của `lifespan`. Trong Ubuntu WSL, mình gửi `SIGTERM` khoảng 0,5 giây sau khi gọi `/ask`. Request vẫn trả `200 OK`, log ghi `Shutdown complete` và tiến trình thoát với mã `0`.
+
+### Exercise 5.3: Stateless design
+
+Mỗi instance có RAM riêng. Nếu instance A giữ lịch sử trong RAM, instance B không đọc được lịch sử đó khi nhận lượt tiếp theo. Bản production trong stack Compose lưu session theo `session_id` vào Redis dùng chung, nên các replica đọc cùng một lịch sử. Bản demo có chế độ dự phòng trong RAM khi Redis không sẵn sàng lúc khởi động. Chế độ đó chỉ giữ state cục bộ.
+
+### Exercise 5.4: Load balancing
+
+Chạy `docker compose -p k5-day14-scaling up -d --build --scale agent=3` trong `05-scaling-reliability/production/`. `docker compose ps` xác nhận cả ba replica agent và Redis đều `healthy`. Nginx nhận request tại `localhost:8080` và chuyển tiếp `/chat` đến các replica trên cổng nội bộ `8000`.
+
+### Exercise 5.5: Test stateless
+
+`python test_stateless.py` gửi năm câu hỏi qua Nginx trong cùng một session. `served_by` lần lượt là `instance-4ffce1`, `instance-fe8631`, `instance-b58c68`, `instance-4ffce1`, `instance-fe8631`. Lịch sử trả về đủ **10 tin nhắn** gồm năm câu hỏi và năm câu trả lời. Kết quả xác nhận cùng một session được duy trì khi request đi qua ba replica. Phép thử này giữ cả ba replica chạy.
+
+Đã dọn stack bằng `docker compose -p k5-day14-scaling down` sau kiểm thử.
