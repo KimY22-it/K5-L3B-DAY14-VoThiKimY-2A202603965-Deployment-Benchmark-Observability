@@ -66,11 +66,50 @@ Các service dùng chung mạng Compose `internal` và gọi nhau bằng tên se
 
 ## Part 4: API Security
 
-### Exercise 4.1-4.3: Test results
-[Paste your test outputs]
+### Exercise 4.1: API Key authentication
+
+- Kiểm tra key: `POST /ask` gọi `Depends(verify_api_key)`. Hàm `verify_api_key()` đọc header `X-API-Key` và so sánh với giá trị lấy từ biến môi trường `AGENT_API_KEY` khi app khởi động.
+- Key sai: App trả `403 Forbidden` với `Invalid API key.`. Nếu thiếu header hoặc key rỗng, app trả `401 Unauthorized`.
+- Rotate key: Cập nhật `AGENT_API_KEY`, khởi động lại app và cập nhật key ở client. Phiên bản này chỉ chấp nhận một key tại một thời điểm.
+
+### Exercise 4.2: JWT authentication
+
+Gửi `POST /auth/token` với tài khoản demo `student` để lấy `access_token`. Dùng `Authorization: Bearer <token>` khi gọi `POST /ask`. 
+
+**Output test(lệnh trong app.py)**: {"question":"what is docker?","answer":"Container là cách đóng gói app để chạy ở mọi nơi. Build once, run anywhere!","usage":{"requests_remaining":9,"budget_remaining_usd":1.9e-05}}
+
+### Exercise 4.3: Rate limiting
+
+- Thuật toán: Sliding window log. Bộ giới hạn lưu thời điểm của từng request theo tài khoản, bỏ các mốc cũ hơn 60 giây rồi đếm số request còn lại.
+- Hạn mức: User thường được 10 requests/phút, admin được 100 requests/phút, tính riêng theo tài khoản. Vượt hạn mức trả 429 Too Many Requests.
+- Admin dùng hạn mức nào? Khi JWT hợp lệ có role="admin", app chọn rate_limiter_admin. Admin được miễn ngưỡng 10 requests/phút của user thường và vẫn chịu ngưỡng 100 requests/phút.
+
+**Output test:**
+{"question":"Test 1","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận.","usage":{"requests_remaining":9,"budget_remaining_usd":3.7e-05}}
+{"question":"Test 2","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":8,"budget_remaining_usd":5.8e-05}}
+{"question":"Test 3","answer":"Agent đang hoạt động tốt! (mock response) Hỏi thêm câu hỏi đi nhé.","usage":{"requests_remaining":7,"budget_remaining_usd":7.5e-05}}
+{"question":"Test 4","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":6,"budget_remaining_usd":9.6e-05}}
+{"question":"Test 5","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":5,"budget_remaining_usd":0.000117}}
+{"question":"Test 6","answer":"Agent đang hoạt động tốt! (mock response) Hỏi thêm câu hỏi đi nhé.","usage":{"requests_remaining":4,"budget_remaining_usd":0.000133}}
+{"question":"Test 7","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":3,"budget_remaining_usd":0.000154}}
+{"question":"Test 8","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận.","usage":{"requests_remaining":2,"budget_remaining_usd":0.000172}}
+{"question":"Test 9","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận.","usage":{"requests_remaining":1,"budget_remaining_usd":0.000191}}
+{"question":"Test 10","answer":"Đây là câu trả lời từ AI agent (mock). Trong production, đây sẽ là response từ OpenAI/Anthropic.","usage":{"requests_remaining":0,"budget_remaining_usd":0.000212}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":58}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
+{"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
 
 ### Exercise 4.4: Cost guard implementation
-[Explain your approach]
+Trước khi gọi agent, `check_budget()` kiểm tra chi phí đã ghi nhận trong ngày. Hạn mức là 1 USD mỗi tài khoản và 10 USD toàn hệ thống. App ghi cảnh báo khi tài khoản dùng từ 80% ngân sách, trả `402` khi tài khoản hết ngân sách và `503` khi toàn hệ thống hết ngân sách. Sau mỗi lần gọi, `record_usage()` cộng token đầu vào và đầu ra ước tính theo giá của từng loại token. Số liệu của bài lab nằm trong bộ nhớ.
+
+Rate limit bảo vệ tốc độ xử lý, còn cost guard bảo vệ ngân sách. Một người có thể gửi chậm nhưng tích lũy chi phí cao, hoặc gửi dồn nhiều request rẻ và làm quá tải hệ thống. Hai cơ chế xử lý hai tình huống này.
 
 ## Part 5: Scaling & Reliability
 
