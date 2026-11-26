@@ -72,11 +72,22 @@ Các service dùng chung mạng Compose `internal` và gọi nhau bằng tên se
 - Key sai: App trả `403 Forbidden` với `Invalid API key.`. Nếu thiếu header hoặc key rỗng, app trả `401 Unauthorized`.
 - Rotate key: Cập nhật `AGENT_API_KEY`, khởi động lại app và cập nhật key ở client. Phiên bản này chỉ chấp nhận một key tại một thời điểm.
 
+**Output test:**
+curl -H "X-API-Key: my-secret-key" -X POST  -H "Content-Type: application/json"    -d '{"question":"hello"}'    http://localhost:8000/ask
+{"question":"hello","answer":"Tôi là AI agent được deploy lên cloud. Câu hỏi của bạn đã được nhận."}  
+-> 127.0.0.1:52979 - "POST /ask HTTP/1.1" 200 OK
+
+curl -X POST -H "Content-Type: application/json"   -d '{"question":"hello"}'  http://localhost:8000/ask
+{"detail":"Missing API key. Include header: X-API-Key: <your-key>"}
+->  127.0.0.1:53797 - "POST /ask HTTP/1.1" 401 Unauthorized
+
 ### Exercise 4.2: JWT authentication
 
 Gửi `POST /auth/token` với tài khoản demo `student` để lấy `access_token`. Dùng `Authorization: Bearer <token>` khi gọi `POST /ask`. 
 
-**Output test(lệnh trong app.py)**: {"question":"what is docker?","answer":"Container là cách đóng gói app để chạy ở mọi nơi. Build once, run anywhere!","usage":{"requests_remaining":9,"budget_remaining_usd":1.9e-05}}
+**Output test(lệnh trong app.py)**: 
+{"question":"what is docker?","answer":"Container là cách đóng gói app để chạy ở mọi nơi. Build once, run anywhere!","usage":{"requests_remaining":9,"budget_remaining_usd":1.9e-05}}
+-> 127.0.0.1:50537 - "POST /ask HTTP/1.1" 200 OK
 
 ### Exercise 4.3: Rate limiting
 
@@ -105,6 +116,9 @@ Gửi `POST /auth/token` với tài khoản demo `student` để lấy `access_t
 {"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
 {"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
 {"detail":{"error":"Rate limit exceeded","limit":10,"window_seconds":60,"retry_after_seconds":57}}
+
+-> 127.0.0.1:49684 - "POST /ask HTTP/1.1" 200 OK
+    127.0.0.1:49686 - "POST /ask HTTP/1.1" 429 Too Many Requests
 
 ### Exercise 4.4: Cost guard implementation
 Trước khi gọi agent, `check_budget()` kiểm tra chi phí đã ghi nhận trong ngày. Hạn mức là 1 USD mỗi tài khoản và 10 USD toàn hệ thống. App ghi cảnh báo khi tài khoản dùng từ 80% ngân sách, trả `402` khi tài khoản hết ngân sách và `503` khi toàn hệ thống hết ngân sách. Sau mỗi lần gọi, `record_usage()` cộng token đầu vào và đầu ra ước tính theo giá của từng loại token. Số liệu của bài lab nằm trong bộ nhớ.
