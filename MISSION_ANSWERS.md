@@ -148,3 +148,28 @@ Chạy `docker compose -p k5-day14-scaling up -d --build --scale agent=3` trong 
 `python test_stateless.py` gửi năm câu hỏi qua Nginx trong cùng một session. `served_by` lần lượt là `instance-4ffce1`, `instance-fe8631`, `instance-b58c68`, `instance-4ffce1`, `instance-fe8631`. Lịch sử trả về đủ **10 tin nhắn** gồm năm câu hỏi và năm câu trả lời. Kết quả xác nhận cùng một session được duy trì khi request đi qua ba replica. Phép thử này giữ cả ba replica chạy.
 
 Đã dọn stack bằng `docker compose -p k5-day14-scaling down` sau kiểm thử.
+
+## Part 6: Final Project (CP5)
+
+Kết quả chạy `check_production_ready.py` bằng Python 3.11 trong Ubuntu WSL với Docker:
+
+```text
+📋 Checklist Deliverable
+    ✅ Dockerfile (multi-stage, < 500 MB)
+    ✅ docker-compose.yml (agent + redis)
+    ✅ .dockerignore
+    ✅ Health check endpoint (GET /health)
+    ✅ Readiness endpoint (GET /ready)
+    ✅ API Key authentication
+    ✅ Rate limiting
+    ✅ Cost guard
+    ✅ Config từ environment variables
+    ✅ Structured logging
+    ✅ Graceful shutdown
+    ✅ Public URL ready (Railway / Render config)
+----------------------------------------------------------------
+Result: 12/12 tiêu chí đạt · 41/41 checks passed
+🎉 PASS 12/12 — PRODUCTION READY! Deploy nào!
+```
+
+Khi Redis mất kết nối, `/health` vẫn trả `200` vì tiến trình API còn hoạt động. `/ready` trả `503` để hệ thống điều phối biết agent chưa sẵn sàng nhận lưu lượng. Bài thử `SIGTERM` xác nhận request đang xử lý vẫn trả `200` và tiến trình thoát với mã `0`.
